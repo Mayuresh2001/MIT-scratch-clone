@@ -1,1 +1,70 @@
 @import "tailwindcss";
+
+/*
+ * Scratch-style block shapes.
+ * Colours come from Tailwind classes on the element; the pseudo-elements use
+ * `background: inherit` so the connector tab always matches its block.
+ */
+@layer components {
+  /* Every block segment (the whole block, or the top/bottom bars of a C-block). */
+  .block-seg {
+    position: relative;
+    border-width: 1px;
+    border-radius: 0.375rem;
+  }
+
+  /* The tab under a block that the next block "clicks" onto. */
+  .block-tab::after {
+    content: "";
+    position: absolute;
+    left: 14px;
+    bottom: -6px;
+    width: 22px;
+    height: 6px;
+    background: inherit;
+    border: inherit;
+    border-top: none;
+    border-radius: 0 0 5px 5px;
+    z-index: 1;
+  }
+
+  /* Hat block: domed top, like Scratch's "when flag clicked". */
+  .block-hat {
+    border-top-left-radius: 2.5rem 1.1rem;
+    border-top-right-radius: 0.5rem;
+    padding-top: 0.85rem;
+    min-width: 7.5rem;
+  }
+
+  /* C-block (repeat): the top bar, the inner arm and the bottom bar. */
+  .block-c-top {
+    border-bottom-left-radius: 0;
+    border-bottom-width: 0;
+  }
+  .block-c-arm {
+    width: 1rem;
+    border-left-width: 1px;
+    border-right-width: 1px;
+  }
+  .block-c-bottom {
+    border-top-left-radius: 0;
+    border-top-width: 0;
+    height: 1.25rem;
+  }
+
+  /* Small inputs inside blocks; width grows with content (set inline). */
+  .block-input {
+    border-radius: 9999px;
+    background: white;
+    color: #575e75;
+    text-align: center;
+    font-size: 0.75rem;
+    line-height: 1.25rem;
+    padding: 0 0.4rem;
+    outline: none;
+    min-width: 1.75rem;
+  }
+  .block-input:focus {
+    box-shadow: 0 0 0 2px rgb(255 255 255 / 0.6);
+  }
+}

@@ -1,31 +1,73 @@
-import React from "react";
-import Icon from "./Icon";
+import React, { useRef, useState } from "react";
+import { useDraggable } from "@dnd-kit/core";
+import BlockView from "./blocks/BlockView";
+import { BLOCK_DEFS, CATEGORIES, PALETTE } from "../model/blocks";
+
+// One block in the palette. Dragging it creates a *new* block on the canvas,
+// so the palette copy never moves: the DragOverlay (in App) shows the
+// floating preview instead.
+function PaletteBlock({ type, params, onParamChange }) {
+  const { setNodeRef, listeners, attributes, isDragging } = useDraggable({
+    id: `palette-${type}`,
+    data: { source: "palette", blockType: type, params },
+  });
+
+  return (
+    <div
+      ref={setNodeRef}
+      {...listeners}
+      {...attributes}
+      className={`cursor-grab touch-none ${isDragging ? "opacity-60" : ""}`}
+    >
+      <BlockView block={{ type, params }} onParamChange={onParamChange} />
+    </div>
+  );
+}
 
 export default function Sidebar() {
+  // Inputs in the palette are editable, as in Scratch: whatever you type is
+  // carried over to the block you drag out.
+  const [paletteParams, setPaletteParams] = useState(() =>
+    Object.fromEntries(Object.entries(BLOCK_DEFS).map(([type, def]) => [type, { ...def.params }]))
+  );
+  const sectionRefs = useRef({});
+
+  const setParam = (type) => (key, value) =>
+    setPaletteParams((p) => ({ ...p, [type]: { ...p[type], [key]: value } }));
+
   return (
-    <div className="w-60 flex-none h-full overflow-y-auto flex flex-col items-start p-2 border-r border-gray-200">
-      <div className="font-bold"> {"Events"} </div>
-      <div className="flex flex-row flex-wrap bg-yellow-500 text-white px-2 py-1 my-2 text-sm cursor-pointer">
-        {"When "}
-        <Icon name="flag" size={15} className="text-green-600 mx-2" />
-        {"clicked"}
-      </div>
-      <div className="flex flex-row flex-wrap bg-yellow-500 text-white px-2 py-1 my-2 text-sm cursor-pointer">
-        {"When this sprite clicked"}
-      </div>
-      <div className="font-bold"> {"Motion"} </div>
-      <div className="flex flex-row flex-wrap bg-blue-500 text-white px-2 py-1 my-2 text-sm cursor-pointer">
-        {"Move 10 steps"}
-      </div>
-      <div className="flex flex-row flex-wrap bg-blue-500 text-white px-2 py-1 my-2 text-sm cursor-pointer">
-        {"Turn "}
-        <Icon name="undo" size={15} className="text-white mx-2" />
-        {"15 degrees"}
-      </div>
-      <div className="flex flex-row flex-wrap bg-blue-500 text-white px-2 py-1 my-2 text-sm cursor-pointer">
-        {"Turn "}
-        <Icon name="redo" size={15} className="text-white mx-2" />
-        {"15 degrees"}
+    <div className="flex flex-none h-full border-r border-gray-200">
+      {/* Category rail */}
+      <nav className="w-16 flex-none flex flex-col items-center gap-3 py-3 border-r border-gray-200 bg-white">
+        {PALETTE.map(({ category }) => (
+          <button
+            key={category}
+            className="flex flex-col items-center gap-1 text-[10px] text-gray-600 hover:text-gray-900 cursor-pointer"
+            onClick={() => sectionRefs.current[category]?.scrollIntoView({ behavior: "smooth" })}
+          >
+            <span className={`w-5 h-5 rounded-full border border-black/10 ${CATEGORIES[category].dot}`} />
+            {CATEGORIES[category].label}
+          </button>
+        ))}
+      </nav>
+
+      {/* Block list */}
+      <div className="w-64 h-full overflow-y-auto px-3 pb-10">
+        {PALETTE.map(({ category, types }) => (
+          <section key={category} ref={(el) => (sectionRefs.current[category] = el)} className="pt-3">
+            <h2 className="font-bold text-sm text-gray-700 mb-2">{CATEGORIES[category].label}</h2>
+            <div className="flex flex-col items-start gap-3">
+              {types.map((type) => (
+                <PaletteBlock
+                  key={type}
+                  type={type}
+                  params={paletteParams[type]}
+                  onParamChange={setParam(type)}
+                />
+              ))}
+            </div>
+          </section>
+        ))}
       </div>
     </div>
   );

@@ -7,24 +7,64 @@
 let nextId = 1;
 export const uid = (prefix = "b") => `${prefix}${nextId++}_${Date.now().toString(36)}`;
 
+// Scratch's official category colours. Class names are written out in full
+// (not built from strings) so Tailwind can detect and generate them.
 export const CATEGORIES = {
-  events: { label: "Events", color: "bg-yellow-500", border: "border-yellow-600" },
-  motion: { label: "Motion", color: "bg-blue-500", border: "border-blue-600" },
-  looks: { label: "Looks", color: "bg-purple-500", border: "border-purple-600" },
-  control: { label: "Control", color: "bg-yellow-600", border: "border-yellow-700" },
+  events: { label: "Events", bg: "bg-[#FFBF00]", dot: "bg-[#FFBF00]", border: "border-[#CC9900]" },
+  motion: { label: "Motion", bg: "bg-[#4C97FF]", dot: "bg-[#4C97FF]", border: "border-[#3373CC]" },
+  looks: { label: "Looks", bg: "bg-[#9966FF]", dot: "bg-[#9966FF]", border: "border-[#774DCB]" },
+  control: { label: "Control", bg: "bg-[#FFAB19]", dot: "bg-[#FFAB19]", border: "border-[#CF8B17]" },
 };
 
-// `params` holds default input values. Each definition also says whether it
-// is a hat (only valid at the top of a stack) or a C-block (has children).
+// `params`   default input values (numbers -> numeric input, strings -> text input)
+// `template` how the block reads, left to right:
+//            plain strings are labels, { input } is an editable field,
+//            { icon } is an icon from public/icons/solid.svg
+// `hat`      only valid at the top of a stack (nothing can attach above it)
+// `cBlock`   C-shaped, holds nested `children`
 export const BLOCK_DEFS = {
-  whenFlagClicked: { category: "events", hat: true, params: {} },
-  move: { category: "motion", params: { steps: 10 } },
-  turnRight: { category: "motion", params: { degrees: 15 } },
-  turnLeft: { category: "motion", params: { degrees: 15 } },
-  goTo: { category: "motion", params: { x: 0, y: 0 } },
-  sayFor: { category: "looks", params: { message: "Hello!", secs: 2 } },
-  thinkFor: { category: "looks", params: { message: "Hmm...", secs: 2 } },
-  repeat: { category: "control", cBlock: true, params: { times: 10 } },
+  whenFlagClicked: {
+    category: "events",
+    hat: true,
+    params: {},
+    template: ["when", { icon: "flag", className: "text-green-600" }, "clicked"],
+  },
+  move: {
+    category: "motion",
+    params: { steps: 10 },
+    template: ["move", { input: "steps" }, "steps"],
+  },
+  turnRight: {
+    category: "motion",
+    params: { degrees: 15 },
+    template: ["turn", { icon: "redo" }, { input: "degrees" }, "degrees"],
+  },
+  turnLeft: {
+    category: "motion",
+    params: { degrees: 15 },
+    template: ["turn", { icon: "undo" }, { input: "degrees" }, "degrees"],
+  },
+  goTo: {
+    category: "motion",
+    params: { x: 0, y: 0 },
+    template: ["go to x:", { input: "x" }, "y:", { input: "y" }],
+  },
+  sayFor: {
+    category: "looks",
+    params: { message: "Hello!", secs: 2 },
+    template: ["say", { input: "message" }, "for", { input: "secs" }, "seconds"],
+  },
+  thinkFor: {
+    category: "looks",
+    params: { message: "Hmm...", secs: 2 },
+    template: ["think", { input: "message" }, "for", { input: "secs" }, "seconds"],
+  },
+  repeat: {
+    category: "control",
+    cBlock: true,
+    params: { times: 10 },
+    template: ["repeat", { input: "times" }],
+  },
 };
 
 // Order in which blocks appear in the palette, grouped by category.
