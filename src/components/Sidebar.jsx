@@ -1,7 +1,8 @@
-import React, { useRef, useState } from "react";
-import { useDraggable } from "@dnd-kit/core";
+import React, { useState } from "react";
+import { useDraggable, useDroppable } from "@dnd-kit/core";
 import BlockView from "./blocks/BlockView";
 import { BLOCK_DEFS, CATEGORIES, PALETTE } from "../model/blocks";
+import { PALETTE_ID, useDragState } from "./blocks/dnd";
 
 // One block in the palette. Dragging it creates a *new* block on the canvas,
 // so the palette copy never moves: the DragOverlay (in App) shows the
@@ -30,45 +31,32 @@ export default function Sidebar() {
   const [paletteParams, setPaletteParams] = useState(() =>
     Object.fromEntries(Object.entries(BLOCK_DEFS).map(([type, def]) => [type, { ...def.params }]))
   );
-  const sectionRefs = useRef({});
+
+  // The whole palette is a drop zone: dropping canvas blocks here deletes them.
+  const { setNodeRef, isOver } = useDroppable({ id: PALETTE_ID });
+  const { activeDrag } = useDragState();
+  const deleting = isOver && activeDrag?.source === "canvas";
 
   const setParam = (type) => (key, value) =>
     setPaletteParams((p) => ({ ...p, [type]: { ...p[type], [key]: value } }));
 
   return (
-    <div className="flex flex-none h-full border-r border-gray-200">
-      {/* Category rail */}
-      <nav className="w-16 flex-none flex flex-col items-center gap-3 py-3 border-r border-gray-200 bg-white">
-        {PALETTE.map(({ category }) => (
-          <button
-            key={category}
-            className="flex flex-col items-center gap-1 text-[10px] text-gray-600 hover:text-gray-900 cursor-pointer"
-            onClick={() => sectionRefs.current[category]?.scrollIntoView({ behavior: "smooth" })}
-          >
-            <span className={`w-5 h-5 rounded-full border border-black/10 ${CATEGORIES[category].dot}`} />
-            {CATEGORIES[category].label}
-          </button>
-        ))}
-      </nav>
-
-      {/* Block list */}
-      <div className="w-64 h-full overflow-y-auto px-3 pb-10">
-        {PALETTE.map(({ category, types }) => (
-          <section key={category} ref={(el) => (sectionRefs.current[category] = el)} className="pt-3">
-            <h2 className="font-bold text-sm text-gray-700 mb-2">{CATEGORIES[category].label}</h2>
-            <div className="flex flex-col items-start gap-3">
-              {types.map((type) => (
-                <PaletteBlock
-                  key={type}
-                  type={type}
-                  params={paletteParams[type]}
-                  onParamChange={setParam(type)}
-                />
-              ))}
-            </div>
-          </section>
-        ))}
-      </div>
+    <div
+      ref={setNodeRef}
+      className={`w-64 flex-none h-full overflow-y-auto px-3 pb-10 border-r border-gray-200 transition-colors ${
+        deleting ? "bg-red-50" : ""
+      }`}
+    >
+      {PALETTE.map(({ category, types }) => (
+        <section key={category} className="pt-3">
+          <h2 className="font-bold text-sm text-gray-700 mb-2">{CATEGORIES[category].label}</h2>
+          <div className="flex flex-col items-start gap-3">
+            {types.map((type) => (
+              <PaletteBlock key={type} type={type} params={paletteParams[type]} onParamChange={setParam(type)} />
+            ))}
+          </div>
+        </section>
+      ))}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useReducer } from "react";
-import { uid, cloneBlocks } from "./blocks";
+import { uid } from "./blocks";
+import { removeFromScripts, insertIntoScripts } from "./tree";
 
 // Stage uses Scratch coordinates: origin at the centre, y grows upwards,
 // direction 90 = facing right, 0 = up.
@@ -60,32 +61,6 @@ export function reducer(state, action) {
       };
     }
 
-    case "DUPLICATE_SPRITE": {
-      const src = state.sprites.find((s) => s.id === action.spriteId);
-      if (!src) return state;
-      const n = state.spriteCounter;
-      const sprite = createSprite(n, {
-        x: src.x + 40,
-        y: src.y - 40,
-        direction: src.direction,
-        scripts: src.scripts.map((sc) => ({ ...sc, id: uid("sc"), blocks: cloneBlocks(sc.blocks) })),
-      });
-      return {
-        ...state,
-        sprites: [...state.sprites, sprite],
-        selectedSpriteId: sprite.id,
-        spriteCounter: n + 1,
-      };
-    }
-
-    case "DELETE_SPRITE": {
-      if (state.sprites.length <= 1) return state; // always keep one sprite
-      const sprites = state.sprites.filter((s) => s.id !== action.spriteId);
-      const selectedSpriteId =
-        state.selectedSpriteId === action.spriteId ? sprites[0].id : state.selectedSpriteId;
-      return { ...state, sprites, selectedSpriteId };
-    }
-
     case "SELECT_SPRITE":
       return { ...state, selectedSpriteId: action.spriteId };
 
@@ -104,6 +79,30 @@ export function reducer(state, action) {
             params: { ...b.params, [action.key]: action.value },
           })),
         })),
+      }));
+
+    // ---- Code editing (drag and drop) ----
+
+    // New blocks dragged in from the palette.
+    case "ADD_BLOCKS":
+      return updateSprite(state, action.spriteId, (s) => ({
+        ...s,
+        scripts: insertIntoScripts(s.scripts, action.target, action.blocks),
+      }));
+
+    // Move the substack starting at `blockId` to `target` (see tree.js).
+    case "MOVE_BLOCKS":
+      return updateSprite(state, action.spriteId, (s) => {
+        const { scripts, removed } = removeFromScripts(s.scripts, action.blockId);
+        if (!removed) return s;
+        return { ...s, scripts: insertIntoScripts(scripts, action.target, removed) };
+      });
+
+    // Dropped back on the palette: delete the substack.
+    case "DELETE_BLOCKS":
+      return updateSprite(state, action.spriteId, (s) => ({
+        ...s,
+        scripts: removeFromScripts(s.scripts, action.blockId).scripts,
       }));
 
     default:

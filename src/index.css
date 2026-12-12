@@ -28,14 +28,6 @@
     z-index: 1;
   }
 
-  /* Hat block: domed top, like Scratch's "when flag clicked". */
-  .block-hat {
-    border-top-left-radius: 2.5rem 1.1rem;
-    border-top-right-radius: 0.5rem;
-    padding-top: 0.85rem;
-    min-width: 7.5rem;
-  }
-
   /* C-block (repeat): the top bar, the inner arm and the bottom bar. */
   .block-c-top {
     border-bottom-left-radius: 0;

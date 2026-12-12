@@ -1,5 +1,4 @@
 import React from "react";
-import Icon from "../Icon";
 import { BLOCK_DEFS, CATEGORIES } from "../../model/blocks";
 
 // Stop events inside inputs from reaching the draggable parent, so clicking
@@ -31,8 +30,6 @@ function BlockLabel({ block, onParamChange }) {
     <div className="flex flex-row flex-nowrap items-center gap-1.5 whitespace-nowrap">
       {def.template.map((part, i) => {
         if (typeof part === "string") return <span key={i}>{part}</span>;
-        if (part.icon)
-          return <Icon key={i} name={part.icon} size={15} className={part.className ?? "text-white"} />;
         const isNumber = typeof def.params[part.input] === "number";
         return (
           <BlockInput
@@ -43,6 +40,21 @@ function BlockLabel({ block, onParamChange }) {
           />
         );
       })}
+    </div>
+  );
+}
+
+// A read-only stack of blocks (used for the drag preview).
+export function BlockStack({ blocks, className = "" }) {
+  return (
+    <div className={`flex flex-col items-start ${className}`}>
+      {blocks.map((b) => (
+        <BlockView
+          key={b.id}
+          block={b}
+          mouth={b.children?.length ? <BlockStack blocks={b.children} /> : null}
+        />
+      ))}
     </div>
   );
 }
@@ -76,7 +88,7 @@ export default function BlockView({ block, onParamChange, mouth, className = "",
 
   return (
     <div
-      className={`${seg} block-tab ${def.hat ? "block-hat" : ""} inline-flex px-2 py-2 select-none ${className}`}
+      className={`${seg} block-tab inline-flex px-2 py-2 select-none ${className}`}
       style={style}
     >
       <BlockLabel block={block} onParamChange={onParamChange} />
