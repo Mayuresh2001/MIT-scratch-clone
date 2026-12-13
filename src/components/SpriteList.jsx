@@ -3,8 +3,6 @@ import CatSprite from "./CatSprite";
 import Icon from "./Icon";
 import { useStore } from "../model/store";
 
-// Lists every sprite. Clicking one selects it, so the code area shows and
-// edits that sprite's scripts. "+" creates a new sprite.
 export default function SpriteList() {
   const { state, dispatch } = useStore();
 

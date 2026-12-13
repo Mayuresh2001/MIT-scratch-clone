@@ -23,7 +23,6 @@ function BlockInput({ value, isNumber, onChange }) {
   );
 }
 
-// Renders the label row of a block from its `template`.
 function BlockLabel({ block, onParamChange }) {
   const def = BLOCK_DEFS[block.type];
   return (
@@ -65,14 +64,14 @@ export function BlockStack({ blocks, className = "" }) {
  *  - onParamChange:  (key, value) => void; omit for a read-only block
  *  - mouth:          content rendered inside a C-block (nested blocks)
  */
-export default function BlockView({ block, onParamChange, mouth, className = "", style }) {
+export default function BlockView({ block, onParamChange, mouth, className = "" }) {
   const def = BLOCK_DEFS[block.type];
   const cat = CATEGORIES[def.category];
   const seg = `block-seg ${cat.bg} ${cat.border} text-white text-xs font-medium`;
 
   if (def.cBlock) {
     return (
-      <div className={`inline-flex flex-col select-none ${className}`} style={style}>
+      <div className={`inline-flex flex-col select-none ${className}`}>
         <div className={`${seg} block-c-top px-2 py-2`}>
           <BlockLabel block={block} onParamChange={onParamChange} />
         </div>
@@ -87,10 +86,7 @@ export default function BlockView({ block, onParamChange, mouth, className = "",
   }
 
   return (
-    <div
-      className={`${seg} block-tab inline-flex px-2 py-2 select-none ${className}`}
-      style={style}
-    >
+    <div className={`${seg} block-tab inline-flex px-2 py-2 select-none ${className}`}>
       <BlockLabel block={block} onParamChange={onParamChange} />
     </div>
   );

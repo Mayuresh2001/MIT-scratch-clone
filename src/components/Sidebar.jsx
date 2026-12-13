@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { memo, useState } from "react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import BlockView from "./blocks/BlockView";
 import { BLOCK_DEFS, CATEGORIES, PALETTE } from "../model/blocks";
@@ -25,7 +25,8 @@ function PaletteBlock({ type, params, onParamChange }) {
   );
 }
 
-export default function Sidebar() {
+// Memoised so it skips the 30fps re-renders of <App> while sprites animate.
+export default memo(function Sidebar() {
   // Inputs in the palette are editable, as in Scratch: whatever you type is
   // carried over to the block you drag out.
   const [paletteParams, setPaletteParams] = useState(() =>
@@ -59,4 +60,4 @@ export default function Sidebar() {
       ))}
     </div>
   );
-}
+});

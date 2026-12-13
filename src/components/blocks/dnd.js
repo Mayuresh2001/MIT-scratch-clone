@@ -63,10 +63,7 @@ export function snapCollisionDetection({ collisionRect, droppableRects, droppabl
   return [{ id: best ?? CANVAS_ID }];
 }
 
-/**
- * Turn a finished drag into a reducer action (or null for "do nothing").
- * `active` / `over` are dnd-kit's drag-end objects.
- */
+// Turns dnd-kit's drag-end `active` / `over` into a reducer action, or null.
 export function dropToAction({ active, over, spriteId, canvasScrollEl }) {
   const drag = active.data.current;
   if (!drag || !over) return null;

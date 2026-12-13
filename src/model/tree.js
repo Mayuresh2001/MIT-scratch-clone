@@ -6,18 +6,6 @@
 
 import { uid } from "./blocks";
 
-// The substack that starts at `blockId` (that block + everything below it).
-export function findSubstack(blocks, blockId) {
-  for (let i = 0; i < blocks.length; i++) {
-    if (blocks[i].id === blockId) return blocks.slice(i);
-    if (blocks[i].children) {
-      const found = findSubstack(blocks[i].children, blockId);
-      if (found) return found;
-    }
-  }
-  return null;
-}
-
 // Cut the substack starting at `blockId` out of `blocks`.
 // Returns { blocks, removed } where `removed` is null if not found.
 function cutSubstack(blocks, blockId) {
@@ -65,8 +53,6 @@ function insertAt(blocks, blockId, newBlocks, inside) {
   return changed ? out : blocks;
 }
 
-// ---- Script level (a sprite has many free-floating scripts) ----
-
 // Remove a substack from whichever script contains it. A script left empty
 // is deleted. Returns { scripts, removed }.
 export function removeFromScripts(scripts, blockId) {
@@ -100,7 +86,7 @@ export function insertIntoScripts(scripts, target, blocks) {
     case "canvas":
       return [
         ...scripts,
-        { id: uid("sc"), x: Math.max(0, target.x), y: Math.max(0, target.y), blocks },
+        { id: uid(), x: Math.max(0, target.x), y: Math.max(0, target.y), blocks },
       ];
     case "before":
       return scripts.map((sc) =>

@@ -1,8 +1,6 @@
 import React from "react";
 import { CAT_HEIGHT, CAT_WIDTH } from "../model/stage";
 
-export { CAT_HEIGHT, CAT_WIDTH };
-
 // `size` scales the cat to that width (keeping proportions), e.g. for thumbnails.
 export default function CatSprite({ size = CAT_WIDTH }) {
   return (

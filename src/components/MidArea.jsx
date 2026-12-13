@@ -1,8 +1,8 @@
-import React, { useCallback } from "react";
+import { memo, useCallback } from "react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import BlockView from "./blocks/BlockView";
 import { BLOCK_DEFS } from "../model/blocks";
-import { useStore, useSelectedSprite } from "../model/store";
+import { useDispatch, useSelectedSprite } from "../model/store";
 import { CANVAS_ID, useDragState } from "./blocks/dnd";
 
 // An invisible, zero-height connection point. When the dragged stack is
@@ -26,7 +26,7 @@ function SnapTarget({ id, data, disabled, position }) {
  * and its connection points are disabled, so a stack can't drop into itself.
  */
 function ChainLink({ blocks, spriteId, ghost = false }) {
-  const { dispatch } = useStore();
+  const dispatch = useDispatch();
   const { activeDrag } = useDragState();
   const [block, ...rest] = blocks;
   const def = BLOCK_DEFS[block.type];
@@ -74,8 +74,9 @@ function ChainLink({ blocks, spriteId, ghost = false }) {
   );
 }
 
-// A free-floating script on the canvas.
-function Script({ script, spriteId }) {
+// Memoised: script objects are unchanged by animation frames, so the canvas
+// doesn't re-render while sprites are moving.
+const Script = memo(function Script({ script, spriteId }) {
   const { activeDrag } = useDragState();
   const top = script.blocks[0];
   const wholeScriptDragged = activeDrag?.source === "canvas" && activeDrag.blockId === top.id;
@@ -91,7 +92,7 @@ function Script({ script, spriteId }) {
       <ChainLink blocks={script.blocks} spriteId={spriteId} />
     </div>
   );
-}
+});
 
 export default function MidArea() {
   const sprite = useSelectedSprite();
@@ -116,7 +117,6 @@ export default function MidArea() {
         <div
           className="relative min-w-[1600px] min-h-[1200px]"
           style={{
-            // Subtle dot grid like Scratch's code area.
             backgroundImage: "radial-gradient(circle, rgb(0 0 0 / 0.08) 1px, transparent 1px)",
             backgroundSize: "24px 24px",
           }}

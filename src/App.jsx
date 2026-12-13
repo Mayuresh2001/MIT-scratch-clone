@@ -21,11 +21,9 @@ const MEASURING = { droppable: { strategy: MeasuringStrategy.Always } };
 export default function App() {
   const { state, dispatch } = useStore();
 
-  // The pointer must move 5px before a drag starts, so plain clicks
-  // (e.g. focusing an input or clicking a script to run it) still work.
+  // A 5px threshold so clicking into a block's input doesn't start a drag.
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
 
-  // What is currently being dragged (drives the floating preview and ghosting).
   const [activeDrag, setActiveDrag] = useState(null);
   const canvasScrollRef = useRef(null);
   const dragState = useMemo(() => ({ activeDrag, canvasScrollRef }), [activeDrag]);
@@ -52,19 +50,16 @@ export default function App() {
         onDragEnd={handleDragEnd}
         onDragCancel={() => setActiveDrag(null)}
       >
-        <div className="bg-blue-100 pt-6 font-sans">
-          <div className="h-screen overflow-hidden flex flex-row">
-            <div className="flex-1 h-screen overflow-hidden flex flex-row bg-white border-t border-r border-gray-200 rounded-tr-xl mr-2">
-              <Sidebar />
-              <MidArea />
-            </div>
-            <div className="w-1/3 h-screen overflow-hidden flex flex-row bg-white border-t border-l border-gray-200 rounded-tl-xl ml-2">
-              <PreviewArea />
-            </div>
+        <div className="h-screen flex flex-row bg-blue-100 pt-6 font-sans">
+          <div className="flex-1 min-w-0 overflow-hidden flex flex-row bg-white border-t border-r border-gray-200 rounded-tr-xl mr-2">
+            <Sidebar />
+            <MidArea />
+          </div>
+          <div className="w-1/3 min-w-80 overflow-hidden flex flex-row bg-white border-t border-l border-gray-200 rounded-tl-xl ml-2">
+            <PreviewArea />
           </div>
         </div>
 
-        {/* Floating copy that follows the cursor while dragging. */}
         <DragOverlay dropAnimation={null}>
           {activeDrag?.source === "palette" && (
             <BlockView

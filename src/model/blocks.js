@@ -4,8 +4,7 @@
 //   { id, type, params: { ... }, children?: [block, ...] }
 // `children` exists only on C-shaped blocks (repeat).
 
-let nextId = 1;
-export const uid = (prefix = "b") => `${prefix}${nextId++}_${Date.now().toString(36)}`;
+export const uid = () => crypto.randomUUID();
 
 // Scratch's official category colours. Class names are written out in full
 // (not built from strings) so Tailwind can detect and generate them.
@@ -54,7 +53,6 @@ export const BLOCK_DEFS = {
   },
 };
 
-// Order in which blocks appear in the palette, grouped by category.
 export const PALETTE = [
   { category: "motion", types: ["move", "turn", "goTo"] },
   { category: "looks", types: ["sayFor", "thinkFor"] },
@@ -64,7 +62,7 @@ export const PALETTE = [
 export function createBlock(type, params) {
   const def = BLOCK_DEFS[type];
   if (!def) throw new Error(`Unknown block type: ${type}`);
-  const block = { id: uid("b"), type, params: { ...def.params, ...params } };
+  const block = { id: uid(), type, params: { ...def.params, ...params } };
   if (def.cBlock) block.children = [];
   return block;
 }
