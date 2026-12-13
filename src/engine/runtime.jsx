@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { runBlocks } from "./interpreter";
 import { findNewCollisions } from "./collision";
-import { useStore } from "../model/store";
+import { useDispatch } from "../model/store";
 
 // Scratch runs at 30 frames per second; matching it keeps loops the same speed.
 const FRAME_MS = 1000 / 30;
@@ -29,10 +29,6 @@ export class Runtime {
     this.touching = new Set(); // sprite pairs currently overlapping
     this.rafId = null;
     this.lastFrame = 0;
-  }
-
-  get running() {
-    return this.rafId !== null;
   }
 
   // Start every script of every sprite (pressing Play again restarts).
@@ -75,21 +71,18 @@ export class Runtime {
     }
   };
 
-  // One thread (running generator) per script of the sprite's current program.
   spawnThreads(spriteId) {
     const actor = this.actors.get(spriteId);
     return this.programs.get(spriteId).map((sc) => ({ spriteId, gen: runBlocks(sc.blocks, actor, clock) }));
   }
 
-  // Advance every script until its next yield, drop finished ones, then
-  // handle collisions and publish the frame.
+  // Collisions are checked after every script has moved for this frame.
   step() {
     this.threads = this.threads.filter((t) => !t.gen.next().done);
     this.handleCollisions();
     this.publish();
   }
 
-  // Hero feature: sprites that just collided swap animations.
   handleCollisions() {
     const swapped = new Set();
     for (const [a, b] of findNewCollisions(this.actors, this.touching)) {
@@ -128,12 +121,8 @@ export class Runtime {
 const RuntimeContext = createContext(null);
 
 export function RuntimeProvider({ children }) {
-  const { state, dispatch } = useStore();
+  const dispatch = useDispatch();
   const [running, setRunning] = useState(false);
-
-  // Always read the latest sprites when Play is pressed.
-  const stateRef = useRef(state);
-  stateRef.current = state;
 
   const runtimeRef = useRef(null);
   if (!runtimeRef.current) {
@@ -145,7 +134,7 @@ export function RuntimeProvider({ children }) {
   }
   useEffect(() => () => runtimeRef.current.stop(), []);
 
-  const play = useCallback(() => runtimeRef.current.start(stateRef.current.sprites), []);
+  const play = useCallback((sprites) => runtimeRef.current.start(sprites), []);
 
   return <RuntimeContext.Provider value={{ play, running }}>{children}</RuntimeContext.Provider>;
 }

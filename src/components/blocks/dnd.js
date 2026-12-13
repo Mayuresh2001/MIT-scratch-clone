@@ -12,7 +12,8 @@
 //   { snap: "before", scriptId }       -> attach on top of a script
 
 import { createContext, useContext } from "react";
-import { createBlock } from "../../model/blocks";
+import { BLOCK_DEFS, createBlock } from "../../model/blocks";
+import { C_MOUTH_OFFSET } from "./BlockView";
 
 export const PALETTE_ID = "palette";
 export const CANVAS_ID = "canvas";
@@ -28,6 +29,13 @@ export const useDragState = () => useContext(DragStateContext);
 const contains = (rect, p) =>
   rect && p && p.x >= rect.left && p.x <= rect.right && p.y >= rect.top && p.y <= rect.bottom;
 
+// Scratch only lets a C-block wrap around a script when its mouth is empty.
+function startsWithEmptyCBlock(drag) {
+  if (drag?.source === "palette") return Boolean(BLOCK_DEFS[drag.blockType].cBlock);
+  const top = drag?.blocks?.[0];
+  return Boolean(top && BLOCK_DEFS[top.type].cBlock && top.children.length === 0);
+}
+
 /**
  * Custom dnd-kit collision detection, implementing Scratch's snapping:
  *  1. pointer over the palette            -> "palette" (delete)
@@ -37,37 +45,53 @@ const contains = (rect, p) =>
  *
  * Distances are measured from the dragged stack's top-left corner to the
  * connection point, except "before", where the stack's *bottom*-left must
- * line up with the top of the target script.
+ * line up with the top of the target script. An empty C-block can instead
+ * wrap a script: then its *mouth* is what must line up with the script top.
+ * The winning collision carries `data.wrap` so the drop knows which it was.
  */
-export function snapCollisionDetection({ collisionRect, droppableRects, droppableContainers, pointerCoordinates }) {
+export function snapCollisionDetection({ active, collisionRect, droppableRects, droppableContainers, pointerCoordinates }) {
   if (contains(droppableRects.get(PALETTE_ID), pointerCoordinates)) return [{ id: PALETTE_ID }];
   if (!contains(droppableRects.get(CANVAS_ID), pointerCoordinates)) return [];
 
+  const canWrap = startsWithEmptyCBlock(active.data.current);
   let best = null;
   let bestDist = SNAP_DISTANCE;
+  let bestWraps = false;
 
   for (const container of droppableContainers) {
     const target = container.data.current;
     const rect = droppableRects.get(container.id);
     if (!target?.snap || !rect) continue;
 
-    const dy =
-      target.snap === "before" ? collisionRect.bottom - rect.top : collisionRect.top - rect.top;
-    const dist = Math.hypot(collisionRect.left - rect.left, dy);
-    if (dist < bestDist) {
-      best = container.id;
-      bestDist = dist;
+    const candidates = [];
+    if (target.snap === "before") {
+      candidates.push({ x: collisionRect.left, y: collisionRect.bottom, wrap: false });
+      if (canWrap) {
+        candidates.push({
+          x: collisionRect.left + C_MOUTH_OFFSET.x,
+          y: collisionRect.top + C_MOUTH_OFFSET.y,
+          wrap: true,
+        });
+      }
+    } else {
+      candidates.push({ x: collisionRect.left, y: collisionRect.top, wrap: false });
+    }
+
+    for (const point of candidates) {
+      const dist = Math.hypot(point.x - rect.left, point.y - rect.top);
+      if (dist < bestDist) {
+        best = container.id;
+        bestDist = dist;
+        bestWraps = point.wrap;
+      }
     }
   }
 
-  return [{ id: best ?? CANVAS_ID }];
+  return best ? [{ id: best, data: { wrap: bestWraps } }] : [{ id: CANVAS_ID }];
 }
 
-/**
- * Turn a finished drag into a reducer action (or null for "do nothing").
- * `active` / `over` are dnd-kit's drag-end objects.
- */
-export function dropToAction({ active, over, spriteId, canvasScrollEl }) {
+// Turns dnd-kit's drag-end `active` / `over` / `collisions` into a reducer action, or null.
+export function dropToAction({ active, over, collisions, spriteId, canvasScrollEl }) {
   const drag = active.data.current;
   if (!drag || !over) return null;
 
@@ -89,10 +113,13 @@ export function dropToAction({ active, over, spriteId, canvasScrollEl }) {
     };
   } else {
     const snap = over.data.current;
-    target =
-      snap.snap === "before"
-        ? { kind: "before", scriptId: snap.scriptId, height: dropped.height }
-        : { kind: snap.snap, blockId: snap.blockId };
+    if (snap.snap === "before" && collisions?.[0]?.data?.wrap) {
+      target = { kind: "wrap", scriptId: snap.scriptId, offset: C_MOUTH_OFFSET };
+    } else if (snap.snap === "before") {
+      target = { kind: "before", scriptId: snap.scriptId, height: dropped.height };
+    } else {
+      target = { kind: snap.snap, blockId: snap.blockId };
+    }
   }
 
   if (fromPalette) {

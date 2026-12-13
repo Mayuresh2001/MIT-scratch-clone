@@ -8,15 +8,14 @@
 import { CAT_HEIGHT, CAT_WIDTH } from "../model/stage";
 
 const HITBOX_SCALE = 0.75;
-const HALF_W = (CAT_WIDTH * HITBOX_SCALE) / 2;
-const HALF_H = (CAT_HEIGHT * HITBOX_SCALE) / 2;
+const HITBOX_WIDTH = CAT_WIDTH * HITBOX_SCALE;
+const HITBOX_HEIGHT = CAT_HEIGHT * HITBOX_SCALE;
 
-// Two boxes overlap when their centres are closer than the box size on both axes.
+// Two equal-sized boxes overlap when their centres are less than one box apart on both axes.
 export function spritesOverlap(a, b) {
-  return Math.abs(a.x - b.x) < HALF_W * 2 && Math.abs(a.y - b.y) < HALF_H * 2;
+  return Math.abs(a.x - b.x) < HITBOX_WIDTH && Math.abs(a.y - b.y) < HITBOX_HEIGHT;
 }
 
-// Stable key for an unordered pair of sprite ids.
 export const pairKey = (idA, idB) => (idA < idB ? `${idA}|${idB}` : `${idB}|${idA}`);
 
 /**

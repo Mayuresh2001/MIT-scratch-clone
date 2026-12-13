@@ -6,18 +6,6 @@
 
 import { uid } from "./blocks";
 
-// The substack that starts at `blockId` (that block + everything below it).
-export function findSubstack(blocks, blockId) {
-  for (let i = 0; i < blocks.length; i++) {
-    if (blocks[i].id === blockId) return blocks.slice(i);
-    if (blocks[i].children) {
-      const found = findSubstack(blocks[i].children, blockId);
-      if (found) return found;
-    }
-  }
-  return null;
-}
-
 // Cut the substack starting at `blockId` out of `blocks`.
 // Returns { blocks, removed } where `removed` is null if not found.
 function cutSubstack(blocks, blockId) {
@@ -65,8 +53,6 @@ function insertAt(blocks, blockId, newBlocks, inside) {
   return changed ? out : blocks;
 }
 
-// ---- Script level (a sprite has many free-floating scripts) ----
-
 // Remove a substack from whichever script contains it. A script left empty
 // is deleted. Returns { scripts, removed }.
 export function removeFromScripts(scripts, blockId) {
@@ -94,13 +80,18 @@ export function removeFromScripts(scripts, blockId) {
  *   { kind: "before", scriptId, height }   snap on top of a script
  *                                          (script moves up by `height` so
  *                                           the existing blocks stay put)
+ *   { kind: "wrap", scriptId, offset }     `blocks` starts with an empty
+ *                                          C-block that wraps around the
+ *                                          script; `offset` is where its
+ *                                          mouth sits, so the script shifts
+ *                                          by it and its blocks stay put
  */
 export function insertIntoScripts(scripts, target, blocks) {
   switch (target.kind) {
     case "canvas":
       return [
         ...scripts,
-        { id: uid("sc"), x: Math.max(0, target.x), y: Math.max(0, target.y), blocks },
+        { id: uid(), x: Math.max(0, target.x), y: Math.max(0, target.y), blocks },
       ];
     case "before":
       return scripts.map((sc) =>
@@ -108,6 +99,19 @@ export function insertIntoScripts(scripts, target, blocks) {
           ? { ...sc, y: Math.max(0, sc.y - target.height), blocks: [...blocks, ...sc.blocks] }
           : sc
       );
+    case "wrap": {
+      const [cBlock, ...below] = blocks;
+      return scripts.map((sc) =>
+        sc.id === target.scriptId
+          ? {
+              ...sc,
+              x: Math.max(0, sc.x - target.offset.x),
+              y: Math.max(0, sc.y - target.offset.y),
+              blocks: [{ ...cBlock, children: sc.blocks }, ...below],
+            }
+          : sc
+      );
+    }
     case "after":
     case "inside":
       return scripts.map((sc) => {

@@ -2,9 +2,7 @@ import React, { createContext, useContext, useReducer } from "react";
 import { uid } from "./blocks";
 import { removeFromScripts, insertIntoScripts } from "./tree";
 
-export { STAGE_WIDTH, STAGE_HEIGHT } from "./stage";
-
-// A different hue per sprite so multiple cats are distinguishable.
+// Same cat costume for every sprite, tinted so they're distinguishable.
 const HUES = [0, 120, 220, 300, 60, 180];
 
 // Where new sprites appear, far enough apart that they don't start overlapping.
@@ -15,15 +13,14 @@ const SPAWN_POINTS = [
 
 export function createSprite(index, overrides = {}) {
   return {
-    id: uid("s"),
+    id: uid(),
     name: index === 0 ? "Cat" : `Cat ${index + 1}`,
     x: 0,
     y: 0,
     direction: 90,
     hue: HUES[index % HUES.length],
-    bubble: null, // { kind: 'say' | 'think', text }
-    // Each script is a free-floating stack of blocks on the code canvas.
-    scripts: [], // [{ id, x, y, blocks: [block, ...] }]
+    bubble: null, // { kind: "say" | "think", text }
+    scripts: [], // free-floating stacks on the canvas: [{ id, x, y, blocks }]
     ...overrides,
   };
 }
@@ -33,7 +30,6 @@ const firstSprite = createSprite(0);
 export const initialState = {
   sprites: [firstSprite],
   selectedSpriteId: firstSprite.id,
-  spriteCounter: 1, // used for naming / colouring new sprites
 };
 
 // Apply `fn` to the block with `blockId` anywhere in a (nested) block list.
@@ -53,15 +49,10 @@ const updateSprite = (state, spriteId, fn) => ({
 export function reducer(state, action) {
   switch (action.type) {
     case "ADD_SPRITE": {
-      const n = state.spriteCounter;
+      const n = state.sprites.length;
       const [x, y] = SPAWN_POINTS[n % SPAWN_POINTS.length];
       const sprite = createSprite(n, { x, y });
-      return {
-        ...state,
-        sprites: [...state.sprites, sprite],
-        selectedSpriteId: sprite.id,
-        spriteCounter: n + 1,
-      };
+      return { ...state, sprites: [...state.sprites, sprite], selectedSpriteId: sprite.id };
     }
 
     case "SELECT_SPRITE":
@@ -75,7 +66,6 @@ export function reducer(state, action) {
         sprites: state.sprites.map((s) => (action.updates[s.id] ? { ...s, ...action.updates[s.id] } : s)),
       };
 
-    // Edit an input value on a block (e.g. "move [10] steps").
     case "UPDATE_PARAM":
       return updateSprite(state, action.spriteId, (s) => ({
         ...s,
@@ -100,9 +90,6 @@ export function reducer(state, action) {
       };
     }
 
-    // ---- Code editing (drag and drop) ----
-
-    // New blocks dragged in from the palette.
     case "ADD_BLOCKS":
       return updateSprite(state, action.spriteId, (s) => ({
         ...s,
@@ -117,7 +104,6 @@ export function reducer(state, action) {
         return { ...s, scripts: insertIntoScripts(scripts, action.target, removed) };
       });
 
-    // Dropped back on the palette: delete the substack.
     case "DELETE_BLOCKS":
       return updateSprite(state, action.spriteId, (s) => ({
         ...s,
@@ -129,17 +115,25 @@ export function reducer(state, action) {
   }
 }
 
-const StoreContext = createContext(null);
+// State and dispatch live in separate contexts: `dispatch` never changes, so
+// components that only dispatch (e.g. every block on the canvas) don't
+// re-render on each animation frame.
+const StateContext = createContext(null);
+const DispatchContext = createContext(null);
 
 export function StoreProvider({ children }) {
   const [state, dispatch] = useReducer(reducer, initialState);
-  return <StoreContext.Provider value={{ state, dispatch }}>{children}</StoreContext.Provider>;
+  return (
+    <DispatchContext.Provider value={dispatch}>
+      <StateContext.Provider value={state}>{children}</StateContext.Provider>
+    </DispatchContext.Provider>
+  );
 }
 
+export const useDispatch = () => useContext(DispatchContext);
+
 export function useStore() {
-  const ctx = useContext(StoreContext);
-  if (!ctx) throw new Error("useStore must be used inside <StoreProvider>");
-  return ctx;
+  return { state: useContext(StateContext), dispatch: useContext(DispatchContext) };
 }
 
 export const useSelectedSprite = () => {

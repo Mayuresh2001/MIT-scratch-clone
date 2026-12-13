@@ -1,19 +1,26 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
-import CatSprite, { CAT_HEIGHT, CAT_WIDTH } from "./CatSprite";
-import { STAGE_HEIGHT, STAGE_WIDTH, useStore } from "../model/store";
+import CatSprite from "./CatSprite";
+import { useStore } from "../model/store";
+import { CAT_HEIGHT, CAT_WIDTH, STAGE_HEIGHT, STAGE_WIDTH } from "../model/stage";
 
 // Scratch coordinates -> CSS position inside the 480x360 stage.
 // Scratch: origin at the centre, y up.  CSS: origin top-left, y down.
 const toScreenX = (x) => STAGE_WIDTH / 2 + x;
 const toScreenY = (y) => STAGE_HEIGHT / 2 - y;
 
-// "say" is a rounded box with a pointed tail; "think" is a cloud with
-// small trailing circles, like Scratch. Anchored above the sprite's
-// top-right and not rotated with the sprite, so it is always readable.
+// Matches the bubble's max-w-44 and roughly one line of text, used to keep
+// bubbles of sprites near the right / top edge inside the stage.
+const BUBBLE_MAX_WIDTH = 176;
+const BUBBLE_LINE_HEIGHT = 44;
+
+// Drawn separately from the sprite so it doesn't rotate with it.
 function Bubble({ sprite }) {
   const { kind, text } = sprite.bubble;
-  const left = toScreenX(sprite.x) + CAT_WIDTH * 0.2;
-  const bottom = STAGE_HEIGHT - (toScreenY(sprite.y) - CAT_HEIGHT * 0.35);
+  const left = Math.min(toScreenX(sprite.x) + CAT_WIDTH * 0.2, STAGE_WIDTH - BUBBLE_MAX_WIDTH);
+  const bottom = Math.min(
+    STAGE_HEIGHT - (toScreenY(sprite.y) - CAT_HEIGHT * 0.35),
+    STAGE_HEIGHT - BUBBLE_LINE_HEIGHT
+  );
   return (
     <div className="absolute z-20 pointer-events-none" style={{ left, bottom }}>
       <div
@@ -38,12 +45,13 @@ function Bubble({ sprite }) {
 function SpriteOnStage({ sprite }) {
   return (
     <div
-      className="absolute"
+      className="absolute top-0 left-0"
       style={{
-        left: toScreenX(sprite.x) - CAT_WIDTH / 2,
-        top: toScreenY(sprite.y) - CAT_HEIGHT / 2,
+        // transform instead of left/top: moving it every frame doesn't trigger layout.
         // Direction 90 (facing right) is the costume's natural orientation.
-        transform: `rotate(${sprite.direction - 90}deg)`,
+        transform: `translate(${toScreenX(sprite.x) - CAT_WIDTH / 2}px, ${
+          toScreenY(sprite.y) - CAT_HEIGHT / 2
+        }px) rotate(${sprite.direction - 90}deg)`,
         filter: `hue-rotate(${sprite.hue}deg)`,
       }}
     >
