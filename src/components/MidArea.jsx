@@ -108,23 +108,28 @@ export default function MidArea() {
   );
 
   return (
-    <div ref={setRefs} className="flex-1 h-full overflow-auto bg-gray-50 relative">
-      <div
-        className="relative min-w-[1600px] min-h-[1200px]"
-        style={{
-          // Subtle dot grid like Scratch's code area.
-          backgroundImage: "radial-gradient(circle, rgb(0 0 0 / 0.08) 1px, transparent 1px)",
-          backgroundSize: "24px 24px",
-        }}
-      >
-        {sprite.scripts.length === 0 && (
-          <p className="absolute top-6 left-6 text-sm text-gray-400 select-none">
-            Drag blocks here to build a script for {sprite.name}
-          </p>
-        )}
-        {sprite.scripts.map((sc) => (
-          <Script key={sc.id} script={sc} spriteId={sprite.id} />
-        ))}
+    <div className="flex-1 h-full flex flex-col min-w-0">
+      <div className="flex-none px-3 py-1.5 border-b border-gray-200 text-xs text-gray-600">
+        Code for <span className="font-semibold text-gray-800">{sprite.name}</span>
+      </div>
+      <div ref={setRefs} className="flex-1 overflow-auto bg-gray-50 relative">
+        <div
+          className="relative min-w-[1600px] min-h-[1200px]"
+          style={{
+            // Subtle dot grid like Scratch's code area.
+            backgroundImage: "radial-gradient(circle, rgb(0 0 0 / 0.08) 1px, transparent 1px)",
+            backgroundSize: "24px 24px",
+          }}
+        >
+          {sprite.scripts.length === 0 && (
+            <p className="absolute top-6 left-6 text-sm text-gray-400 select-none">
+              Drag blocks here to build a script for {sprite.name}
+            </p>
+          )}
+          {sprite.scripts.map((sc) => (
+            <Script key={sc.id} script={sc} spriteId={sprite.id} />
+          ))}
+        </div>
       </div>
     </div>
   );

@@ -1,11 +1,16 @@
 import React from "react";
 
-export default function CatSprite() {
+// Natural size of the costume in stage units.
+export const CAT_WIDTH = 95.17898101806641;
+export const CAT_HEIGHT = 100.04156036376953;
+
+// `size` scales the cat to that width (keeping proportions), e.g. for thumbnails.
+export default function CatSprite({ size = CAT_WIDTH }) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      width="95.17898101806641"
-      height="100.04156036376953"
+      width={size}
+      height={(size * CAT_HEIGHT) / CAT_WIDTH}
       viewBox="0.3210171699523926 0.3000000357627869 95.17898101806641 100.04156036376953"
       version="1.1"
       xmlSpace="preserve"
