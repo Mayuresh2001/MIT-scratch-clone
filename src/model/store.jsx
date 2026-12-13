@@ -2,10 +2,7 @@ import React, { createContext, useContext, useReducer } from "react";
 import { uid } from "./blocks";
 import { removeFromScripts, insertIntoScripts } from "./tree";
 
-// Stage uses Scratch coordinates: origin at the centre, y grows upwards,
-// direction 90 = facing right, 0 = up.
-export const STAGE_WIDTH = 480;
-export const STAGE_HEIGHT = 360;
+export { STAGE_WIDTH, STAGE_HEIGHT } from "./stage";
 
 // A different hue per sprite so multiple cats are distinguishable.
 const HUES = [0, 120, 220, 300, 60, 180];
@@ -64,9 +61,13 @@ export function reducer(state, action) {
     case "SELECT_SPRITE":
       return { ...state, selectedSpriteId: action.spriteId };
 
-    // Position / direction / bubble changes, from stage dragging or the runtime.
-    case "SET_SPRITE_PROPS":
-      return updateSprite(state, action.spriteId, (s) => ({ ...s, ...action.props }));
+    // One animation frame from the runtime: new x / y / direction / bubble
+    // for every sprite, applied in a single update. `updates` is keyed by id.
+    case "APPLY_FRAME":
+      return {
+        ...state,
+        sprites: state.sprites.map((s) => (action.updates[s.id] ? { ...s, ...action.updates[s.id] } : s)),
+      };
 
     // Edit an input value on a block (e.g. "move [10] steps").
     case "UPDATE_PARAM":

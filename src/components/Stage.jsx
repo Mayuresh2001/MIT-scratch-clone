@@ -7,6 +7,34 @@ import { STAGE_HEIGHT, STAGE_WIDTH, useStore } from "../model/store";
 const toScreenX = (x) => STAGE_WIDTH / 2 + x;
 const toScreenY = (y) => STAGE_HEIGHT / 2 - y;
 
+// "say" is a rounded box with a pointed tail; "think" is a cloud with
+// small trailing circles, like Scratch. Anchored above the sprite's
+// top-right and not rotated with the sprite, so it is always readable.
+function Bubble({ sprite }) {
+  const { kind, text } = sprite.bubble;
+  const left = toScreenX(sprite.x) + CAT_WIDTH * 0.2;
+  const bottom = STAGE_HEIGHT - (toScreenY(sprite.y) - CAT_HEIGHT * 0.35);
+  return (
+    <div className="absolute z-20 pointer-events-none" style={{ left, bottom }}>
+      <div
+        className={`relative max-w-44 border-2 border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-800 break-words shadow-sm ${
+          kind === "think" ? "rounded-[999px]" : "rounded-2xl"
+        }`}
+      >
+        {text || "\u00a0"}
+        {kind === "say" ? (
+          <span className="absolute -bottom-2 left-4 h-3.5 w-3.5 rotate-45 border-b-2 border-r-2 border-gray-300 bg-white" />
+        ) : (
+          <>
+            <span className="absolute -bottom-3 left-3 h-3 w-3 rounded-full border-2 border-gray-300 bg-white" />
+            <span className="absolute -bottom-5 left-1 h-2 w-2 rounded-full border-2 border-gray-300 bg-white" />
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function SpriteOnStage({ sprite }) {
   return (
     <div
@@ -50,6 +78,7 @@ export default function Stage() {
         {state.sprites.map((s) => (
           <SpriteOnStage key={s.id} sprite={s} />
         ))}
+        {state.sprites.map((s) => s.bubble && <Bubble key={`bubble-${s.id}`} sprite={s} />)}
       </div>
     </div>
   );
