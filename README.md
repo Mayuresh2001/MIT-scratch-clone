@@ -38,6 +38,7 @@ pnpm start        # or: npm start  → http://localhost:3000
 **Drag and drop works as in Scratch:**
 - Drag a block from the palette onto the canvas to start a new script.
 - Drop it near another block to **snap** it below, inside a **repeat**, or on top of a script. A dark bar shows where it will attach.
+- Drop an **empty repeat** so its mouth lines up with the top of a script to **wrap** the repeat around the script. A dashed outline shows the wrap.
 - Grabbing a block drags **it and every block below it**. Grabbing one from the middle of a stack splits the stack.
 - Drop blocks back onto the palette to **delete** them (the palette turns red).
 - All inputs are editable, both in the palette and on the canvas.

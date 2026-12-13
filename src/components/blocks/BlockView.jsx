@@ -58,6 +58,13 @@ export function BlockStack({ blocks, className = "" }) {
   );
 }
 
+// Fixed C-block dimensions (px). Snapping uses them to locate the mouth
+// when a repeat wraps around an existing script, so they live in one place.
+export const C_TOP_HEIGHT = 38;
+export const C_ARM_WIDTH = 16;
+const MOUTH_PADDING = 2; // py-0.5
+export const C_MOUTH_OFFSET = { x: C_ARM_WIDTH, y: C_TOP_HEIGHT + MOUTH_PADDING };
+
 /**
  * Visual representation of a single block (no drag logic).
  *  - block:          { type, params, children? }
@@ -72,11 +79,11 @@ export default function BlockView({ block, onParamChange, mouth, className = "" 
   if (def.cBlock) {
     return (
       <div className={`inline-flex flex-col select-none ${className}`}>
-        <div className={`${seg} block-c-top px-2 py-2`}>
+        <div className={`${seg} block-c-top flex items-center px-2`} style={{ height: C_TOP_HEIGHT }}>
           <BlockLabel block={block} onParamChange={onParamChange} />
         </div>
         <div className="flex flex-row">
-          <div className={`${seg} block-c-arm rounded-none border-y-0`} />
+          <div className={`${seg} block-c-arm rounded-none border-y-0`} style={{ width: C_ARM_WIDTH }} />
           {/* The mouth: nested blocks go here. min-height keeps it droppable when empty. */}
           <div className="min-h-6 min-w-16 py-0.5">{mouth}</div>
         </div>

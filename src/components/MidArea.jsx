@@ -1,20 +1,36 @@
 import { memo, useCallback } from "react";
-import { useDraggable, useDroppable } from "@dnd-kit/core";
-import BlockView from "./blocks/BlockView";
+import { useDndContext, useDraggable, useDroppable } from "@dnd-kit/core";
+import BlockView, { C_MOUTH_OFFSET, C_TOP_HEIGHT } from "./blocks/BlockView";
 import { BLOCK_DEFS } from "../model/blocks";
 import { useDispatch, useSelectedSprite } from "../model/store";
 import { CANVAS_ID, useDragState } from "./blocks/dnd";
 
 // An invisible, zero-height connection point. When the dragged stack is
 // close enough (see snapCollisionDetection) it lights up as an insertion
-// marker, showing where the stack will attach.
+// marker, showing where the stack will attach. For a wrap, the marker is a
+// ghost of the repeat's top bar placed where it will land, above the script.
 function SnapTarget({ id, data, disabled, position }) {
   const { setNodeRef, isOver } = useDroppable({ id, data, disabled });
   return (
     <div ref={setNodeRef} className={`absolute left-0 h-0 w-full pointer-events-none ${position}`}>
-      {isOver && <div className="absolute -top-0.5 left-0 h-1.5 w-28 rounded-full bg-gray-700/70 z-10" />}
+      {isOver && <InsertionMarker />}
     </div>
   );
+}
+
+// Separate component so only the one active target subscribes to
+// useDndContext, which updates on every pointer move during a drag.
+function InsertionMarker() {
+  const { collisions } = useDndContext();
+  if (collisions?.[0]?.data?.wrap) {
+    return (
+      <div
+        className="absolute w-32 rounded-md border-2 border-dashed border-gray-700/60 bg-gray-700/15 z-10"
+        style={{ top: -C_MOUTH_OFFSET.y, left: -C_MOUTH_OFFSET.x, height: C_TOP_HEIGHT }}
+      />
+    );
+  }
+  return <div className="absolute -top-0.5 left-0 h-1.5 w-28 rounded-full bg-gray-700/70 z-10" />;
 }
 
 /**

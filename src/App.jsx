@@ -29,10 +29,11 @@ export default function App() {
   const dragState = useMemo(() => ({ activeDrag, canvasScrollRef }), [activeDrag]);
 
   const handleDragStart = ({ active }) => setActiveDrag(active.data.current);
-  const handleDragEnd = ({ active, over }) => {
+  const handleDragEnd = ({ active, over, collisions }) => {
     const action = dropToAction({
       active,
       over,
+      collisions,
       spriteId: state.selectedSpriteId,
       canvasScrollEl: canvasScrollRef.current,
     });
