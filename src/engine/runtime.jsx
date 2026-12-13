@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { runBlocks } from "./interpreter";
+import { findNewCollisions } from "./collision";
 import { useStore } from "../model/store";
 
 // Scratch runs at 30 frames per second; matching it keeps loops the same speed.
@@ -13,13 +14,19 @@ const clock = { now: () => performance.now() };
  * While running, each sprite's live position lives in a plain object here
  * (cheap to mutate 30 times a second). After every frame the new values are
  * handed to `onFrame`, which pushes them into React state in one update.
+ *
+ * Hero feature: after every frame, sprites that just collided swap their
+ * scripts and restart them (`onSwap` mirrors the swap into the editor).
  */
 export class Runtime {
-  constructor({ onFrame, onRunningChange }) {
+  constructor({ onFrame, onRunningChange, onSwap = () => {} }) {
     this.onFrame = onFrame;
     this.onRunningChange = onRunningChange;
+    this.onSwap = onSwap;
     this.threads = []; // [{ spriteId, gen }] one per script
     this.actors = new Map(); // spriteId -> { x, y, direction, bubble }
+    this.programs = new Map(); // spriteId -> scripts it is currently running
+    this.touching = new Set(); // sprite pairs currently overlapping
     this.rafId = null;
     this.lastFrame = 0;
   }
@@ -34,9 +41,11 @@ export class Runtime {
     this.actors = new Map(
       sprites.map((s) => [s.id, { x: s.x, y: s.y, direction: s.direction, bubble: null }])
     );
-    this.threads = sprites.flatMap((s) =>
-      s.scripts.map((sc) => ({ spriteId: s.id, gen: runBlocks(sc.blocks, this.actors.get(s.id), clock) }))
-    );
+    this.programs = new Map(sprites.map((s) => [s.id, s.scripts]));
+    this.threads = sprites.flatMap((s) => this.spawnThreads(s.id));
+    // Sprites already overlapping at the start must separate before they can swap.
+    this.touching = new Set();
+    findNewCollisions(this.actors, this.touching);
     this.step(); // first frame runs immediately, like Scratch
     if (this.threads.length) {
       this.lastFrame = performance.now();
@@ -66,10 +75,45 @@ export class Runtime {
     }
   };
 
-  // Advance every script until its next yield, drop finished ones, publish.
+  // One thread (running generator) per script of the sprite's current program.
+  spawnThreads(spriteId) {
+    const actor = this.actors.get(spriteId);
+    return this.programs.get(spriteId).map((sc) => ({ spriteId, gen: runBlocks(sc.blocks, actor, clock) }));
+  }
+
+  // Advance every script until its next yield, drop finished ones, then
+  // handle collisions and publish the frame.
   step() {
     this.threads = this.threads.filter((t) => !t.gen.next().done);
+    this.handleCollisions();
     this.publish();
+  }
+
+  // Hero feature: sprites that just collided swap animations.
+  handleCollisions() {
+    const swapped = new Set();
+    for (const [a, b] of findNewCollisions(this.actors, this.touching)) {
+      // A sprite swaps at most once per frame (matters with 3+ sprites).
+      if (swapped.has(a) || swapped.has(b)) continue;
+      swapped.add(a);
+      swapped.add(b);
+      this.swap(a, b);
+    }
+  }
+
+  // Exchange the two sprites' scripts and restart both from the top.
+  swap(a, b) {
+    const programA = this.programs.get(a);
+    this.programs.set(a, this.programs.get(b));
+    this.programs.set(b, programA);
+
+    // Their old scripts are stopped mid-way, so clear any bubble they left up.
+    this.actors.get(a).bubble = null;
+    this.actors.get(b).bubble = null;
+
+    this.threads = this.threads.filter((t) => t.spriteId !== a && t.spriteId !== b);
+    this.threads.push(...this.spawnThreads(a), ...this.spawnThreads(b));
+    this.onSwap(a, b);
   }
 
   publish() {
@@ -96,6 +140,7 @@ export function RuntimeProvider({ children }) {
     runtimeRef.current = new Runtime({
       onFrame: (updates) => dispatch({ type: "APPLY_FRAME", updates }),
       onRunningChange: setRunning,
+      onSwap: (a, b) => dispatch({ type: "SWAP_SCRIPTS", spriteIds: [a, b] }),
     });
   }
   useEffect(() => () => runtimeRef.current.stop(), []);

@@ -1,8 +1,7 @@
 import React from "react";
+import { CAT_HEIGHT, CAT_WIDTH } from "../model/stage";
 
-// Natural size of the costume in stage units.
-export const CAT_WIDTH = 95.17898101806641;
-export const CAT_HEIGHT = 100.04156036376953;
+export { CAT_HEIGHT, CAT_WIDTH };
 
 // `size` scales the cat to that width (keeping proportions), e.g. for thumbnails.
 export default function CatSprite({ size = CAT_WIDTH }) {

@@ -7,6 +7,12 @@ export { STAGE_WIDTH, STAGE_HEIGHT } from "./stage";
 // A different hue per sprite so multiple cats are distinguishable.
 const HUES = [0, 120, 220, 300, 60, 180];
 
+// Where new sprites appear, far enough apart that they don't start overlapping.
+const SPAWN_POINTS = [
+  [0, 0], [150, 0], [-150, 0], [0, 110], [0, -110],
+  [150, 110], [-150, 110], [150, -110], [-150, -110],
+];
+
 export function createSprite(index, overrides = {}) {
   return {
     id: uid("s"),
@@ -48,8 +54,8 @@ export function reducer(state, action) {
   switch (action.type) {
     case "ADD_SPRITE": {
       const n = state.spriteCounter;
-      // Spread new sprites out so they don't all spawn on top of each other.
-      const sprite = createSprite(n, { x: ((n * 90) % 360) - 180, y: ((n * 70) % 200) - 100 });
+      const [x, y] = SPAWN_POINTS[n % SPAWN_POINTS.length];
+      const sprite = createSprite(n, { x, y });
       return {
         ...state,
         sprites: [...state.sprites, sprite],
@@ -81,6 +87,18 @@ export function reducer(state, action) {
           })),
         })),
       }));
+
+    // Hero feature: two sprites collided, so they exchange their scripts.
+    case "SWAP_SCRIPTS": {
+      const [a, b] = action.spriteIds.map((id) => state.sprites.find((s) => s.id === id));
+      if (!a || !b) return state;
+      return {
+        ...state,
+        sprites: state.sprites.map((s) =>
+          s.id === a.id ? { ...s, scripts: b.scripts } : s.id === b.id ? { ...s, scripts: a.scripts } : s
+        ),
+      };
+    }
 
     // ---- Code editing (drag and drop) ----
 
